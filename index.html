@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر الديون</title>
+<meta name="claude:search" content="دفتر ديون بسيط لمحل صغير. بتضيف اسم الزبون وبتسجّل الدين والدفعات وبيطلع الباقي. تطبيق عربي من اليمين لليسار، شكله متل دفتر الدكان.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#14302b;--line:#c5d6d0;--debt:#b3261e;--paid:#1d7a4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c19;--card:#182a26;--ink:#e6f0ed;--line:#2f4a43;--debt:#ff8a80;--paid:#6fd3a0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c19;--card:#182a26;--ink:#e6f0ed;--line:#2f4a43;--debt:#ff8a80;--paid:#6fd3a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{margin:0;font-size:1.6rem}
+#total{margin:4px 0 16px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,button{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input{flex:1;min-width:0}
+button{cursor:pointer;font-weight:700}
+.p{background:var(--card);border-bottom:2px solid var(--line);padding:12px;margin-top:10px}
+.h{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:8px}
+.d{color:var(--debt)}.g{color:var(--paid)}
+small{display:block;margin-top:6px;opacity:.75}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#14302b">
+</head>
+<body>
+<main>
+<h1>دفتر الديون</h1>
+<p id="total"></p>
+<form id="add"><input id="name" placeholder="اسم الزبون" required><select id="cc" aria-label="البلد" style="font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></select><input id="phone" type="tel" dir="ltr" aria-label="رقم الواتساب"><button>ضيف زبون</button></form>
+<div id="list"></div>
+</main>
+<script>
+let data=[];
+try{data=JSON.parse(localStorage.getItem('debts'))||[]}catch(e){}
+const $=s=>document.querySelector(s);
+const wa=v=>{const t=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g,'').replace(/^(\+|00)/,'');return /^[1-9]\d{7,14}$/.test(t)?t:''};
+const CC=[['سوريا','963'],['لبنان','961'],['الأردن','962'],['فلسطين','970'],['العراق','964'],['السعودية','966'],['الإمارات','971'],['الكويت','965'],['قطر','974'],['البحرين','973'],['عُمان','968'],['اليمن','967'],['مصر','20'],['ليبيا','218'],['تونس','216'],['الجزائر','213'],['المغرب','212'],['السودان','249'],['تركيا','90'],['ألمانيا','49'],['السويد','46'],['هولندا','31'],['فرنسا','33'],['بريطانيا','44'],['أمريكا وكندا','1']];
+let cc='963';try{cc=localStorage.getItem('cc')||cc}catch(e){}
+const full=v=>{let t=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g,'');if(!t)return'';if(/^(\+|00)/.test(t))return'+'+t.replace(/^(\+|00)/,'');return'+'+cc+t.replace(/^0+/,'')};
+const sum=p=>p.log.reduce((a,x)=>a+x.v,0);
+const fmt=n=>n.toLocaleString('en');
+function el(t,text,cls){const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function save(){try{localStorage.setItem('debts',JSON.stringify(data))}catch(e){}render()}
+function render(){
+  $('#total').textContent='مجموع يلي إلك عند الناس: '+fmt(data.reduce((a,p)=>a+sum(p),0));
+  const list=$('#list');list.replaceChildren();
+  if(!data.length)list.append(el('p','لسا ما في زباين. ضيف أول اسم من فوق.'));
+  data.forEach(p=>{
+    const box=el('div','','p'),head=el('div','','h'),s=sum(p);
+    head.append(el('span',p.name),el('span','الباقي: '+fmt(s),s>0?'d':'g'));
+    const f=el('form'),i=el('input'),give=el('button','دين','d'),pay=el('button','دفع','g');
+    i.type='number';i.min='0.01';i.step='any';i.placeholder='المبلغ';i.required=true;
+    give.value='1';pay.value='-1';
+    f.append(i,give,pay);
+    f.onsubmit=e=>{e.preventDefault();p.log.push({v:+i.value*(+(e.submitter||give).value),t:Date.now()});save()};
+    box.append(head,f);
+    const num=wa(p.phone);
+    if(!num){
+      const pf=el('form'),pi=el('input');pi.type='tel';pi.dir='ltr';pi.required=true;pi.placeholder='+'+cc+' رقم الواتساب';
+      pf.style.marginTop='8px';pf.append(pi,el('button','حفظ الرقم'));
+      pf.onsubmit=e=>{e.preventDefault();if(!wa(full(pi.value))){pi.value='';pi.placeholder='اكتب الرقم مع رمز البلد';return}p.phone=full(pi.value);save()};
+      box.append(pf);
+    }else{
+      const row=el('div');row.style.marginTop='8px';
+      if(s>0){const a=el('a','ابعت الباقي عالواتساب','g');a.href='https://wa.me/'+num+'?text='+encodeURIComponent('مرحبا '+p.name+'، الباقي عليك بالدفتر: '+fmt(s)+'. شكراً إلك.');a.target='_blank';a.rel='noopener';row.append(a)}
+      const ch=el('button','تغيير الرقم');ch.style.marginInlineStart='12px';ch.onclick=()=>{p.phone='';save()};row.append(ch);
+      box.append(row);
+    }
+    const last=p.log[p.log.length-1];
+    if(last){
+      box.append(el('small','آخر حركة: '+(last.v>0?'دين ':'دفع ')+fmt(Math.abs(last.v))+' بتاريخ '+new Date(last.t).toLocaleDateString('en-GB')));
+      const u=el('button','تراجع عن آخر حركة');u.onclick=()=>{p.log.pop();save()};box.append(u);
+    }
+    list.append(box);
+  });
+}
+$('#add').onsubmit=e=>{e.preventDefault();const n=$('#name').value.trim();if(!n)return;data.unshift({name:n,phone:full($('#phone').value),log:[]});$('#name').value='';$('#phone').value='';save()};
+const sel=$('#cc');CC.forEach(([n,c])=>{const o=el('option',n+' \u200E+'+c);o.value=c;sel.append(o)});sel.value=cc;
+const hint=()=>$('#phone').placeholder='+'+cc+' رقم الواتساب';
+sel.onchange=()=>{cc=sel.value;try{localStorage.setItem('cc',cc)}catch(e){}hint();render()};
+hint();render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
