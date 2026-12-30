@@ -87,6 +87,11 @@ const sel=$('#cc');CC.forEach(([n,c])=>{const o=el('option',n+' \u200E+'+c);o.va
 const hint=()=>$('#phone').placeholder='+'+cc+' رقم الواتساب';
 sel.onchange=()=>{cc=sel.value;try{localStorage.setItem('cc',cc)}catch(e){}hint();render()};
 hint();render();
+const bk=el('div'),cp=el('button','انسخ نسخة احتياطية'),ta=el('textarea'),rs=el('button','استرجاع');
+bk.style.marginTop='24px';ta.rows=3;ta.placeholder='للاسترجاع الصق النسخة هون';ta.style.cssText='width:100%;margin:8px 0';
+cp.onclick=()=>{ta.value=JSON.stringify(data);ta.select();navigator.clipboard.writeText(ta.value).then(()=>cp.textContent='انتسخت ✓').catch(()=>cp.textContent='انسخ النص من المربع')};
+rs.onclick=()=>{try{const d=JSON.parse(ta.value);if(!Array.isArray(d)||!d.every(p=>p.name&&Array.isArray(p.log)))throw 0;if(!rs.dataset.ok){rs.dataset.ok=1;rs.textContent='رح يتبدل الدفتر الحالي، اكبس للتأكيد';return}data=d;delete rs.dataset.ok;rs.textContent='تم الاسترجاع ✓';save()}catch(e){rs.textContent='النص مو صحيح'}};
+bk.append(cp,ta,rs);$('main').append(bk);
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
