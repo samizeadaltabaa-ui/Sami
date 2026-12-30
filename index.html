@@ -77,7 +77,8 @@ function render(){
     if(last){
       box.append(el('small','آخر حركة: '+(last.v>0?'دين ':'دفع ')+fmt(Math.abs(last.v))+' بتاريخ '+new Date(last.t).toLocaleDateString('en-GB')));
       const u=el('button','تراجع عن آخر حركة');u.onclick=()=>{p.log.pop();save()};box.append(u);
-    }
+   }
+    const x=el('button','حذف الزبون','d');x.onclick=()=>{if(x.dataset.ok){data.splice(data.indexOf(p),1);save()}else{x.dataset.ok=1;x.textContent='اكبس مرة تانية للتأكيد'}};box.append(x);
     list.append(box);
   });
 }
